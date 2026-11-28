@@ -27,8 +27,12 @@ class FraudDetectionModel:
             "performance_metrics": {}
         }
         
-    def preprocess_data(self, df: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray]:
-        """Preprocess the input dataframe."""
+    def preprocess_data(self, df: pd.DataFrame, fit_scaler: bool = True) -> Tuple[np.ndarray, np.ndarray]:
+        """Preprocess the input dataframe.
+
+        fit_scaler=True on the training split only; use False for validation/test data
+        so the scaler never sees rows it will be evaluated on.
+        """
         try:
             # Validate input
             if not isinstance(df, pd.DataFrame):
@@ -54,7 +58,7 @@ class FraudDetectionModel:
                 raise ValueError(f"Expected {expected_features} features, got {X.shape[1]}")
             
             # Scale the features
-            X_scaled = self.scaler.fit_transform(X)
+            X_scaled = self.scaler.fit_transform(X) if fit_scaler else self.scaler.transform(X)
             
             # Reshape for BiLSTM (samples, time_steps, features)
             X_reshaped = X_scaled.reshape(X_scaled.shape[0], 1, X_scaled.shape[1])

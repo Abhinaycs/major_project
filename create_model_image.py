@@ -1,54 +1,42 @@
+"""Draw the actual BiLSTM architecture used in model.py -> model_architecture.png"""
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import numpy as np
+from matplotlib.patches import FancyBboxPatch
 
-def create_model_architecture_image():
-    # Create figure and axis
-    fig, ax = plt.subplots(figsize=(10, 8))
-    
-    # Define layer sizes
-    layers = [30, 128, 64, 32, 16, 8, 4, 2, 1]  # Input + 7 hidden + output
-    layer_names = ['Input\n(30)', 'Hidden\n(128)', 'Hidden\n(64)', 'Hidden\n(32)', 
-                  'Hidden\n(16)', 'Hidden\n(8)', 'Hidden\n(4)', 'Hidden\n(2)', 'Output\n(1)']
-    
-    # Calculate positions
-    x_positions = np.linspace(0, 1, len(layers))
-    y_positions = np.linspace(0, 1, max(layers))
-    
-    # Plot nodes
-    for i, (layer_size, x) in enumerate(zip(layers, x_positions)):
-        # Calculate y positions for this layer
-        y_layer = np.linspace(0.1, 0.9, layer_size)
-        
-        # Plot nodes
-        ax.scatter([x] * layer_size, y_layer, s=100, c='lightblue', edgecolor='black')
-        
-        # Add layer name
-        ax.text(x, 0.95, layer_names[i], ha='center', va='top', fontweight='bold')
-    
-    # Plot connections
-    for i in range(len(layers)-1):
-        x1 = x_positions[i]
-        x2 = x_positions[i+1]
-        y1 = np.linspace(0.1, 0.9, layers[i])
-        y2 = np.linspace(0.1, 0.9, layers[i+1])
-        
-        for y_1 in y1:
-            for y_2 in y2:
-                ax.plot([x1, x2], [y_1, y_2], 'gray', alpha=0.1)
-    
-    # Customize plot
-    ax.set_xlim(-0.1, 1.1)
-    ax.set_ylim(0, 1)
-    ax.axis('off')
-    ax.set_title('BiLSTM Model Architecture', pad=20, fontsize=14)
-    
-    # Add annotations
-    plt.text(0.5, -0.1, 'LeakyReLU Activation • Batch Normalization • Dropout', 
-             ha='center', va='center', fontsize=10)
-    
-    # Save the figure
-    plt.savefig('model_architecture.png', bbox_inches='tight', dpi=300)
-    plt.close()
+LAYERS = [
+    ("Input", "30 features\n(Time, V1-V28, Amount)\nshape (1, 30)", "#e8eef7"),
+    ("Bidirectional LSTM", "64 units each way\nreturn_sequences=True", "#2a6fdb"),
+    ("Dropout", "rate 0.3", "#c9d6ea"),
+    ("Bidirectional LSTM", "32 units each way", "#2a6fdb"),
+    ("Dropout", "rate 0.3", "#c9d6ea"),
+    ("Dense", "16 units, ReLU", "#5b8def"),
+    ("Output", "1 unit, sigmoid\nP(fraud)", "#d9534f"),
+]
+
+
+def main(path: str = "model_architecture.png") -> None:
+    fig, ax = plt.subplots(figsize=(14, 3.6))
+    ax.set_xlim(0, len(LAYERS) * 2)
+    ax.set_ylim(0, 3)
+    ax.axis("off")
+    for i, (name, detail, color) in enumerate(LAYERS):
+        x = i * 2 + 0.15
+        dark = color in ("#2a6fdb", "#5b8def", "#d9534f")
+        ax.add_patch(FancyBboxPatch((x, 0.6), 1.7, 1.8, boxstyle="round,pad=0.05,rounding_size=0.15",
+                                    facecolor=color, edgecolor="#333333", linewidth=1))
+        ax.text(x + 0.85, 1.95, name, ha="center", va="center", fontsize=11, weight="bold",
+                color="white" if dark else "#1b1b1b")
+        ax.text(x + 0.85, 1.15, detail, ha="center", va="center", fontsize=8.5,
+                color="white" if dark else "#1b1b1b")
+        if i < len(LAYERS) - 1:
+            ax.annotate("", xy=(x + 2.0, 1.5), xytext=(x + 1.75, 1.5),
+                        arrowprops=dict(arrowstyle="->", lw=1.5, color="#333333"))
+    ax.set_title("BiLSTM fraud detection model  -  Adam optimizer, binary cross-entropy loss", fontsize=12)
+    fig.tight_layout()
+    fig.savefig(path, dpi=160)
+    print(f"saved {path}")
+
 
 if __name__ == "__main__":
-    create_model_architecture_image() 
+    main()
